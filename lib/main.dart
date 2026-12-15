@@ -7,6 +7,9 @@ import 'statistika_ekran.dart';
 import 'supabase_izvor.dart';
 import 'zadatci_izvor.dart';
 import 'zadatci_viewmodel.dart';
+import 'baza.dart';
+import 'lokalni_izvor.dart';
+import 'predmemorirani_izvor.dart';
 
 // Vrijednosti dolaze iz env.json: flutter run --dart-define-from-file=env.json
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -24,8 +27,10 @@ Future<void> main() async {
       url: _supabaseUrl,
       publishableKey: _supabaseKljuc,
     );
-    izvor = SupabaseIzvor(Supabase.instance.client);
-  }
+    izvor = PredmemoriraniIzvor(
+    SupabaseIzvor(Supabase.instance.client),
+    LokalniIzvor(Baza()),
+    );  }
   runApp(ZadatciApp(izvor: izvor));
 }
 

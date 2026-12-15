@@ -7,7 +7,11 @@
 
 Zašto je dobro da se greška u imenu stupca otkrije pri prevođenju: Umjesto da greška iskoči tek kad korisnik pokrene aplikaciju i izvrši upit nad bazom, kompajler odmah upozori prilikom pisanja koda — brže ju je naći i ispraviti.
 
-## PROVJERA RAZUMIJEVANJA 1:
+## PROVJERA RAZUMIJEVANJA 2:
 Zašto je zamijeniSve u transakciji: Transakcija osigurava da se brisanje stare kopije i upis nove izvršavaju se kao jedna cjelina, pa ako negdje dođe do greške, sve se poništi i ostaje stara, ispravna kopija.
 
 Što bi korisnik vidio da nije u transakciji: Korisnik bi u aplikaciji vidio samo dio zadataka ili prazan popis dok ne dođe do novog uspješnog sinkroniziranja.
+
+## PROVJERA RAZUMIJEVANJA 3:
+Zašto PredmemoriraniIzvor izmjenu najprije šalje na mrežu, a tek onda u lokalnu bazu? Povežite odgovor s pitanjem 5 iz vježbe 5: Zato što je udaljeni izvor glavni izvor istine: prvo se osigurava da je promjena uspješno prošla na poslužitelju, a tek se onda ažurira lokalna predmemorija (LokalniIzvor).
+To je ista logika kao u vježbi 5: ako mreža padne ili poslužitelj odbije izmjenu, lokalna baza ne dobiva lažnu promjenu i ostaje usklađena sa stvarnim stanjem na poslužitelju umjesto da se podaci raziđu.
