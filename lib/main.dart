@@ -1,13 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'forma_ekran.dart';
-import 'repozitorij.dart';
+import 'memorijski_izvor.dart';
 import 'statistika_ekran.dart';
+import 'supabase_izvor.dart';
+import 'zadatci_izvor.dart';
 import 'zadatci_viewmodel.dart';
 
-void main() => runApp(const ZadatciApp());
+// Vrijednosti dolaze iz env.json: flutter run --dart-define-from-file=env.json
+const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const _supabaseKljuc = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final ZadatciIzvor izvor;
+  if (_supabaseUrl.isEmpty || _supabaseKljuc.isEmpty) {
+    // Bez ključeva aplikacija radi s podacima u memoriji.
+    izvor = MemorijskiIzvor();
+  } else {
+    await Supabase.initialize(
+      url: _supabaseUrl,
+      publishableKey: _supabaseKljuc,
+    );
+    izvor = SupabaseIzvor(Supabase.instance.client);
+  }
+  runApp(ZadatciApp(izvor: izvor));
+}
 
 class ZadatciApp extends StatelessWidget {
-  const ZadatciApp({super.key});
+  final ZadatciIzvor izvor;
+
+  const ZadatciApp({super.key, required this.izvor});
 
   @override
   Widget build(BuildContext context) {
@@ -18,20 +43,22 @@ class ZadatciApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         useMaterial3: true,
       ),
-      home: const ZadatciEkran(),
+      home: ZadatciEkran(izvor: izvor),
     );
   }
 }
 
 class ZadatciEkran extends StatefulWidget {
-  const ZadatciEkran({super.key});
+  final ZadatciIzvor izvor;
+
+  const ZadatciEkran({super.key, required this.izvor});
 
   @override
   State<ZadatciEkran> createState() => _ZadatciEkranState();
 }
 
 class _ZadatciEkranState extends State<ZadatciEkran> {
-  final _vm = ZadatciViewModel(ZadatakRepozitorij());
+  late final _vm = ZadatciViewModel(widget.izvor);
 
   @override
   void initState() {
@@ -45,16 +72,31 @@ class _ZadatciEkranState extends State<ZadatciEkran> {
     super.dispose();
   }
 
+  void _poruka(String tekst) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tekst)));
+  }
+
   Future<void> _dodaj() async {
     final naslov = await Navigator.push<String>(
       context,
       MaterialPageRoute(builder: (_) => const FormaEkran()),
     );
     if (!mounted || naslov == null) return;
-    _vm.dodaj(naslov);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Dodano: $naslov')),
-    );
+    final uspjeh = await _vm.dodaj(naslov);
+    if (!mounted) return;
+    _poruka(uspjeh ? 'Dodano: $naslov' : _vm.poruka);
+  }
+
+  Future<void> _promijeni(int id) async {
+    final uspjeh = await _vm.promijeniZavrsen(id);
+    if (!mounted || uspjeh) return;
+    _poruka(_vm.poruka);
+  }
+
+  Future<void> _obrisi(int id) async {
+    final uspjeh = await _vm.obrisi(id);
+    if (!mounted) return;
+    _poruka(uspjeh ? 'Obrisano' : _vm.poruka);
   }
 
   void _otvoriStatistiku() {
@@ -70,11 +112,6 @@ class _ZadatciEkranState extends State<ZadatciEkran> {
       appBar: AppBar(
         title: const Text('Zadatci'),
         actions: [
-          IconButton(
-          onPressed: _vm.toggleSamoNezavrseni,
-          icon: Icon(_vm.samoNezavrseni ? Icons.filter_alt : Icons.filter_alt_off),
-          tooltip: 'Filter',
-          ),
           IconButton(
             onPressed: _otvoriStatistiku,
             tooltip: 'Statistika',
@@ -98,7 +135,11 @@ class _ZadatciEkranState extends State<ZadatciEkran> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Colors.red,
+                    ),
                     const SizedBox(height: 8),
                     Text(_vm.poruka),
                     const SizedBox(height: 8),
@@ -110,29 +151,33 @@ class _ZadatciEkranState extends State<ZadatciEkran> {
                 ),
               );
             case Stanje.uspjeh:
-              if (_vm.prikazani.isEmpty) {
+              if (_vm.zadatci.isEmpty) {
                 return const Center(child: Text('Nema zadataka'));
               }
               return ListView.builder(
-                itemCount: _vm.prikazani.length,
+                itemCount: _vm.zadatci.length,
                 itemBuilder: (context, i) {
-                final z = _vm.zadatci[i];
-                return Dismissible(
-                  key: ValueKey(z.id),
-                  onDismissed: (_) => _vm.ukloni(z.id),
-                  background: Container(color: const Color.fromARGB(255, 224, 24, 10)),
-                  child: CheckboxListTile(
-                    value: z.zavrsen,
-                    onChanged: (_) => _vm.promijeniZavrsen(z.id),
+                  final z = _vm.zadatci[i];
+                  return ListTile(
+                    leading: Checkbox(
+                      value: z.zavrsen,
+                      onChanged: (_) => _promijeni(z.id),
+                    ),
                     title: Text(
                       z.naslov,
                       style: TextStyle(
-                        decoration: z.zavrsen ? TextDecoration.lineThrough : null,
+                        decoration: z.zavrsen
+                            ? TextDecoration.lineThrough
+                            : null,
                       ),
                     ),
-                  ),
-                );
-              },
+                    trailing: IconButton(
+                      onPressed: () => _obrisi(z.id),
+                      tooltip: 'Obriši',
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  );
+                },
               );
           }
         },
