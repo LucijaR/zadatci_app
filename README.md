@@ -1,17 +1,13 @@
 # zadatci_app
 
-A new Flutter project.
+## PROVJERA RAZUMIJEVANJA 1:
+Što radi build_runner: Automatski generira pomoćni kod na temelju anotacija u kodu (npr. stvara baza.g.dart).
 
-## Getting Started
+Što bi bilo da ga ne pokrenem: Generirana datoteka ne bi postojala, pa bi kod na part 'baza.g.dart'; i nasljeđivanju _$Baza pucao i aplikacija se ne bi mogla prevesti ni pokrenuti.
 
-This project is a starting point for a Flutter application.
+Zašto je dobro da se greška u imenu stupca otkrije pri prevođenju: Umjesto da greška iskoči tek kad korisnik pokrene aplikaciju i izvrši upit nad bazom, kompajler odmah upozori prilikom pisanja koda — brže ju je naći i ispraviti.
 
-A few resources to get you started if this is your first Flutter project:
+## PROVJERA RAZUMIJEVANJA 1:
+Zašto je zamijeniSve u transakciji: Transakcija osigurava da se brisanje stare kopije i upis nove izvršavaju se kao jedna cjelina, pa ako negdje dođe do greške, sve se poništi i ostaje stara, ispravna kopija.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Što bi korisnik vidio da nije u transakciji: Korisnik bi u aplikaciji vidio samo dio zadataka ili prazan popis dok ne dođe do novog uspješnog sinkroniziranja.
