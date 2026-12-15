@@ -10,6 +10,7 @@ class FormaEkran extends StatefulWidget {
 class _FormaEkranState extends State<FormaEkran> {
   final _kljuc = GlobalKey<FormState>();
   final _naslov = TextEditingController();
+  DateTime? _odabraniRok;
 
   @override
   void dispose() {
@@ -24,9 +25,27 @@ class _FormaEkranState extends State<FormaEkran> {
     return null;
   }
 
+  Future<void> _odaberiRok() async {
+    final sada = DateTime.now();
+    final odabrani = await showDatePicker(
+      context: context,
+      initialDate: _odabraniRok ?? sada,
+      firstDate: DateTime(sada.year - 1),
+      lastDate: DateTime(sada.year + 10),
+    );
+    if (odabrani != null) {
+      setState(() => _odabraniRok = odabrani);
+    }
+  }
+
+  String _formatDatum(DateTime d) => '${d.day}.${d.month}.${d.year}.';
+
   void _spremi() {
     if (!_kljuc.currentState!.validate()) return;
-    Navigator.pop(context, _naslov.text.trim());
+    Navigator.pop(context, <String, dynamic>{
+      'naslov': _naslov.text.trim(),
+      'rok': _odabraniRok,
+    });
   }
 
   @override
@@ -49,6 +68,29 @@ class _FormaEkranState extends State<FormaEkran> {
                 textInputAction: TextInputAction.done,
                 validator: _provjeriNaslov,
                 onFieldSubmitted: (_) => _spremi(),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _odabraniRok == null
+                          ? 'Rok: nije odabran'
+                          : 'Rok: ${_formatDatum(_odabraniRok!)}',
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _odaberiRok,
+                    icon: const Icon(Icons.calendar_today),
+                    label: const Text('Odaberi rok'),
+                  ),
+                  if (_odabraniRok != null)
+                    IconButton(
+                      onPressed: () => setState(() => _odabraniRok = null),
+                      icon: const Icon(Icons.clear),
+                      tooltip: 'Ukloni rok',
+                    ),
+                ],
               ),
               const SizedBox(height: 16),
               FilledButton(onPressed: _spremi, child: const Text('Spremi')),

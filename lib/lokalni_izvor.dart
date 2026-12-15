@@ -6,8 +6,14 @@ import 'zadatci_izvor.dart';
 class LokalniIzvor implements ZadatciIzvor {
 final Baza _db;
 LokalniIzvor(this._db);
-Zadatak _uZadatak(ZadatakRed r) =>
-Zadatak(id: r.id, naslov: r.naslov, zavrsen: r.zavrsen);
+
+Zadatak _uZadatak(ZadatakRed r) => Zadatak(
+      id: r.id,
+      naslov: r.naslov,
+      zavrsen: r.zavrsen,
+      rok: r.rok,
+    );
+
 @override
 Future<List<Zadatak>> dohvati() async {
 final redovi = await (_db.select(
@@ -40,15 +46,14 @@ await (_db.delete(_db.zadatci)..where((t) => t.id.equals(id))).go();
 }
 /// Sprema zadatak s poznatim id-em (npr. onaj koji je vratio Supabase).
 Future<void> spremi(Zadatak z) async {
-await _db
-.into(_db.zadatci)
-.insertOnConflictUpdate(
-ZadatciCompanion.insert(
-id: Value(z.id),
-naslov: z.naslov,
-zavrsen: Value(z.zavrsen),
-),
-);
+  await _db.into(_db.zadatci).insertOnConflictUpdate(
+        ZadatciCompanion.insert(
+          id: Value(z.id),
+          naslov: z.naslov,
+          zavrsen: Value(z.zavrsen),
+          rok: Value(z.rok),
+        ),
+      );
 }
 Future<void> zamijeniSve(List<Zadatak> popis) async {
 await _db.transaction(() async {

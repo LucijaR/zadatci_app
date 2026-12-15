@@ -49,8 +49,17 @@ class $ZadatciTable extends Zadatci with TableInfo<$ZadatciTable, ZadatakRed> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _rokMeta = const VerificationMeta('rok');
   @override
-  List<GeneratedColumn> get $columns => [id, naslov, zavrsen];
+  late final GeneratedColumn<DateTime> rok = GeneratedColumn<DateTime>(
+    'rok',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, naslov, zavrsen, rok];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -80,6 +89,12 @@ class $ZadatciTable extends Zadatci with TableInfo<$ZadatciTable, ZadatakRed> {
         zavrsen.isAcceptableOrUnknown(data['zavrsen']!, _zavrsenMeta),
       );
     }
+    if (data.containsKey('rok')) {
+      context.handle(
+        _rokMeta,
+        rok.isAcceptableOrUnknown(data['rok']!, _rokMeta),
+      );
+    }
     return context;
   }
 
@@ -101,6 +116,10 @@ class $ZadatciTable extends Zadatci with TableInfo<$ZadatciTable, ZadatakRed> {
         DriftSqlType.bool,
         data['${effectivePrefix}zavrsen'],
       )!,
+      rok: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}rok'],
+      ),
     );
   }
 
@@ -114,10 +133,12 @@ class ZadatakRed extends DataClass implements Insertable<ZadatakRed> {
   final int id;
   final String naslov;
   final bool zavrsen;
+  final DateTime? rok;
   const ZadatakRed({
     required this.id,
     required this.naslov,
     required this.zavrsen,
+    this.rok,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -125,6 +146,9 @@ class ZadatakRed extends DataClass implements Insertable<ZadatakRed> {
     map['id'] = Variable<int>(id);
     map['naslov'] = Variable<String>(naslov);
     map['zavrsen'] = Variable<bool>(zavrsen);
+    if (!nullToAbsent || rok != null) {
+      map['rok'] = Variable<DateTime>(rok);
+    }
     return map;
   }
 
@@ -133,6 +157,7 @@ class ZadatakRed extends DataClass implements Insertable<ZadatakRed> {
       id: Value(id),
       naslov: Value(naslov),
       zavrsen: Value(zavrsen),
+      rok: rok == null && nullToAbsent ? const Value.absent() : Value(rok),
     );
   }
 
@@ -145,6 +170,7 @@ class ZadatakRed extends DataClass implements Insertable<ZadatakRed> {
       id: serializer.fromJson<int>(json['id']),
       naslov: serializer.fromJson<String>(json['naslov']),
       zavrsen: serializer.fromJson<bool>(json['zavrsen']),
+      rok: serializer.fromJson<DateTime?>(json['rok']),
     );
   }
   @override
@@ -154,19 +180,27 @@ class ZadatakRed extends DataClass implements Insertable<ZadatakRed> {
       'id': serializer.toJson<int>(id),
       'naslov': serializer.toJson<String>(naslov),
       'zavrsen': serializer.toJson<bool>(zavrsen),
+      'rok': serializer.toJson<DateTime?>(rok),
     };
   }
 
-  ZadatakRed copyWith({int? id, String? naslov, bool? zavrsen}) => ZadatakRed(
+  ZadatakRed copyWith({
+    int? id,
+    String? naslov,
+    bool? zavrsen,
+    Value<DateTime?> rok = const Value.absent(),
+  }) => ZadatakRed(
     id: id ?? this.id,
     naslov: naslov ?? this.naslov,
     zavrsen: zavrsen ?? this.zavrsen,
+    rok: rok.present ? rok.value : this.rok,
   );
   ZadatakRed copyWithCompanion(ZadatciCompanion data) {
     return ZadatakRed(
       id: data.id.present ? data.id.value : this.id,
       naslov: data.naslov.present ? data.naslov.value : this.naslov,
       zavrsen: data.zavrsen.present ? data.zavrsen.value : this.zavrsen,
+      rok: data.rok.present ? data.rok.value : this.rok,
     );
   }
 
@@ -175,45 +209,52 @@ class ZadatakRed extends DataClass implements Insertable<ZadatakRed> {
     return (StringBuffer('ZadatakRed(')
           ..write('id: $id, ')
           ..write('naslov: $naslov, ')
-          ..write('zavrsen: $zavrsen')
+          ..write('zavrsen: $zavrsen, ')
+          ..write('rok: $rok')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, naslov, zavrsen);
+  int get hashCode => Object.hash(id, naslov, zavrsen, rok);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ZadatakRed &&
           other.id == this.id &&
           other.naslov == this.naslov &&
-          other.zavrsen == this.zavrsen);
+          other.zavrsen == this.zavrsen &&
+          other.rok == this.rok);
 }
 
 class ZadatciCompanion extends UpdateCompanion<ZadatakRed> {
   final Value<int> id;
   final Value<String> naslov;
   final Value<bool> zavrsen;
+  final Value<DateTime?> rok;
   const ZadatciCompanion({
     this.id = const Value.absent(),
     this.naslov = const Value.absent(),
     this.zavrsen = const Value.absent(),
+    this.rok = const Value.absent(),
   });
   ZadatciCompanion.insert({
     this.id = const Value.absent(),
     required String naslov,
     this.zavrsen = const Value.absent(),
+    this.rok = const Value.absent(),
   }) : naslov = Value(naslov);
   static Insertable<ZadatakRed> custom({
     Expression<int>? id,
     Expression<String>? naslov,
     Expression<bool>? zavrsen,
+    Expression<DateTime>? rok,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (naslov != null) 'naslov': naslov,
       if (zavrsen != null) 'zavrsen': zavrsen,
+      if (rok != null) 'rok': rok,
     });
   }
 
@@ -221,11 +262,13 @@ class ZadatciCompanion extends UpdateCompanion<ZadatakRed> {
     Value<int>? id,
     Value<String>? naslov,
     Value<bool>? zavrsen,
+    Value<DateTime?>? rok,
   }) {
     return ZadatciCompanion(
       id: id ?? this.id,
       naslov: naslov ?? this.naslov,
       zavrsen: zavrsen ?? this.zavrsen,
+      rok: rok ?? this.rok,
     );
   }
 
@@ -241,6 +284,9 @@ class ZadatciCompanion extends UpdateCompanion<ZadatakRed> {
     if (zavrsen.present) {
       map['zavrsen'] = Variable<bool>(zavrsen.value);
     }
+    if (rok.present) {
+      map['rok'] = Variable<DateTime>(rok.value);
+    }
     return map;
   }
 
@@ -249,7 +295,8 @@ class ZadatciCompanion extends UpdateCompanion<ZadatakRed> {
     return (StringBuffer('ZadatciCompanion(')
           ..write('id: $id, ')
           ..write('naslov: $naslov, ')
-          ..write('zavrsen: $zavrsen')
+          ..write('zavrsen: $zavrsen, ')
+          ..write('rok: $rok')
           ..write(')'))
         .toString();
   }
@@ -271,12 +318,14 @@ typedef $$ZadatciTableCreateCompanionBuilder =
       Value<int> id,
       required String naslov,
       Value<bool> zavrsen,
+      Value<DateTime?> rok,
     });
 typedef $$ZadatciTableUpdateCompanionBuilder =
     ZadatciCompanion Function({
       Value<int> id,
       Value<String> naslov,
       Value<bool> zavrsen,
+      Value<DateTime?> rok,
     });
 
 class $$ZadatciTableFilterComposer extends Composer<_$Baza, $ZadatciTable> {
@@ -299,6 +348,11 @@ class $$ZadatciTableFilterComposer extends Composer<_$Baza, $ZadatciTable> {
 
   ColumnFilters<bool> get zavrsen => $composableBuilder(
     column: $table.zavrsen,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get rok => $composableBuilder(
+    column: $table.rok,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -325,6 +379,11 @@ class $$ZadatciTableOrderingComposer extends Composer<_$Baza, $ZadatciTable> {
     column: $table.zavrsen,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get rok => $composableBuilder(
+    column: $table.rok,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ZadatciTableAnnotationComposer extends Composer<_$Baza, $ZadatciTable> {
@@ -343,6 +402,9 @@ class $$ZadatciTableAnnotationComposer extends Composer<_$Baza, $ZadatciTable> {
 
   GeneratedColumn<bool> get zavrsen =>
       $composableBuilder(column: $table.zavrsen, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get rok =>
+      $composableBuilder(column: $table.rok, builder: (column) => column);
 }
 
 class $$ZadatciTableTableManager
@@ -376,16 +438,24 @@ class $$ZadatciTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> naslov = const Value.absent(),
                 Value<bool> zavrsen = const Value.absent(),
-              }) => ZadatciCompanion(id: id, naslov: naslov, zavrsen: zavrsen),
+                Value<DateTime?> rok = const Value.absent(),
+              }) => ZadatciCompanion(
+                id: id,
+                naslov: naslov,
+                zavrsen: zavrsen,
+                rok: rok,
+              ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required String naslov,
                 Value<bool> zavrsen = const Value.absent(),
+                Value<DateTime?> rok = const Value.absent(),
               }) => ZadatciCompanion.insert(
                 id: id,
                 naslov: naslov,
                 zavrsen: zavrsen,
+                rok: rok,
               ),
           withReferenceMapper: (p0) => p0
               .map(
