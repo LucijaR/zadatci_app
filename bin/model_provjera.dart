@@ -19,6 +19,6 @@ void main() {
   print('Drugi je zavrsen: ${lista[1].zavrsen}');
   print(jsonEncode(lista.first.toJson()));
   print(lista[1].kopiraj(zavrsen: true).zavrsen);
-  print('Opis prvog zadatka: ${lista.first.opis}');
-  print('Opis drugog zadatka: ${lista[1].opis}');
+ // print('Opis prvog zadatka: ${lista.first.opis}');
+ // print('Opis drugog zadatka: ${lista[1].opis}');
 }
