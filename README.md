@@ -15,3 +15,8 @@ Zašto je zamijeniSve u transakciji: Transakcija osigurava da se brisanje stare 
 ## PROVJERA RAZUMIJEVANJA 3:
 Zašto PredmemoriraniIzvor izmjenu najprije šalje na mrežu, a tek onda u lokalnu bazu? Povežite odgovor s pitanjem 5 iz vježbe 5: Zato što je udaljeni izvor glavni izvor istine: prvo se osigurava da je promjena uspješno prošla na poslužitelju, a tek se onda ažurira lokalna predmemorija (LokalniIzvor).
 To je ista logika kao u vježbi 5: ako mreža padne ili poslužitelj odbije izmjenu, lokalna baza ne dobiva lažnu promjenu i ostaje usklađena sa stvarnim stanjem na poslužitelju umjesto da se podaci raziđu.
+
+## PROVJERA RAZUMIJEVANJA 4:
+Što se moralo mijenjati/dodati: baza.dart (i generirani baza.g.dart), lokalni_izvor.dart, predmemorirani_izvor.dart, zadatci_viewmodel.dart, main.dart i test/lokalno_test.dart.
+
+Što se nije moralo mijenjati (FormaEkran, StatistikaEkran, SupabaseIzvor): SupabaseIzvor i dalje radi samo svoj dio komunikacije sa Supabaseom, a FormaEkran i StatistikaEkran ovise o ViewModelu/sučelju ZadatciIzvor, a ne o tome odakle stvarno dolaze podaci (mreža ili lokalna kopija).

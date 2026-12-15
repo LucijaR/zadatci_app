@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'zadatak.dart';
 import 'zadatci_izvor.dart';
+import 'predmemorirani_izvor.dart';
 
 enum Stanje { ucitavanje, uspjeh, greska }
 
@@ -15,6 +16,10 @@ class ZadatciViewModel extends ChangeNotifier {
   final List<Zadatak> _zadatci = [];
   Stanje _stanje = Stanje.ucitavanje;
   String _poruka = '';
+  bool _izvanMreze = false;
+
+  /// True ako je popis došao iz lokalne kopije jer mreža nije dostupna.
+  bool get izvanMreze => _izvanMreze;
 
   UnmodifiableListView<Zadatak> get zadatci => UnmodifiableListView(_zadatci);
   Stanje get stanje => _stanje;
@@ -27,20 +32,22 @@ class ZadatciViewModel extends ChangeNotifier {
   int get preostalo => ukupno - zavrseno;
 
   Future<void> ucitaj() async {
-    _stanje = Stanje.ucitavanje;
-    notifyListeners();
-    try {
-      final podaci = await _izvor.dohvati();
-      _zadatci
-        ..clear()
-        ..addAll(podaci);
-      _stanje = Stanje.uspjeh;
-    } on ZadatciException catch (e) {
-      _poruka = e.poruka;
-      _stanje = Stanje.greska;
-    }
-    notifyListeners();
+  _stanje = Stanje.ucitavanje;
+  notifyListeners();
+  try {
+    final podaci = await _izvor.dohvati();
+    _zadatci
+      ..clear()
+      ..addAll(podaci);
+    final izvor = _izvor;
+    _izvanMreze = izvor is PredmemoriraniIzvor && izvor.izvanMreze;
+    _stanje = Stanje.uspjeh;
+  } on ZadatciException catch (e) {
+    _poruka = e.poruka;
+    _stanje = Stanje.greska;
   }
+  notifyListeners();
+}
 
   /// Dodaje zadatak. Vraća false ako naslov nije valjan ili izvor javi pogrešku
   /// (u tom slučaju je razlog u [poruka]).
