@@ -1,124 +1,185 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'repozitorij.dart';
-import 'zadatak.dart';
+import 'forma_ekran.dart';
+import 'memorijski_izvor.dart';
+import 'statistika_ekran.dart';
+import 'supabase_izvor.dart';
+import 'zadatci_izvor.dart';
+import 'zadatci_viewmodel.dart';
 
-void main() => runApp(const ZadatciApp());
+// Vrijednosti dolaze iz env.json: flutter run --dart-define-from-file=env.json
+const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const _supabaseKljuc = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final ZadatciIzvor izvor;
+  if (_supabaseUrl.isEmpty || _supabaseKljuc.isEmpty) {
+    // Bez ključeva aplikacija radi s podacima u memoriji.
+    izvor = MemorijskiIzvor();
+  } else {
+    await Supabase.initialize(
+      url: _supabaseUrl,
+      publishableKey: _supabaseKljuc,
+    );
+    izvor = SupabaseIzvor(Supabase.instance.client);
+  }
+  runApp(ZadatciApp(izvor: izvor));
+}
 
 class ZadatciApp extends StatelessWidget {
-  const ZadatciApp({super.key});
+  final ZadatciIzvor izvor;
+
+  const ZadatciApp({super.key, required this.izvor});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Zadatci',
-      home: ZadatciEkran(),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        useMaterial3: true,
+      ),
+      home: ZadatciEkran(izvor: izvor),
     );
   }
 }
 
 class ZadatciEkran extends StatefulWidget {
-  const ZadatciEkran({super.key});
+  final ZadatciIzvor izvor;
+
+  const ZadatciEkran({super.key, required this.izvor});
 
   @override
   State<ZadatciEkran> createState() => _ZadatciEkranState();
 }
 
 class _ZadatciEkranState extends State<ZadatciEkran> {
-  // Promijenite parametre da isprobate sva stanja:
-  // neuspjeha: 1 -> prvi dohvat padne, ponovni pokušaj uspije
-  // prazno: true -> poslužitelj vraća prazan popis
-  // prvi dohvat pada, ponovni pokušaj uspijeva
-  final _repo = ZadatakRepozitorij(neuspjeha: 1, prazno: true);
-  late Future<List<Zadatak>> _buduci = _repo.dohvati();
+  late final _vm = ZadatciViewModel(widget.izvor);
 
-  Future<void> _osvjezi() async {
-    setState(() {
-      _buduci = _repo.dohvati();
-    });
-    await _buduci;
+  @override
+  void initState() {
+    super.initState();
+    _vm.ucitaj();
+  }
+
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
+
+  void _poruka(String tekst) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tekst)));
+  }
+
+  Future<void> _dodaj() async {
+    final naslov = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const FormaEkran()),
+    );
+    if (!mounted || naslov == null) return;
+    final uspjeh = await _vm.dodaj(naslov);
+    if (!mounted) return;
+    _poruka(uspjeh ? 'Dodano: $naslov' : _vm.poruka);
+  }
+
+  Future<void> _promijeni(int id) async {
+    final uspjeh = await _vm.promijeniZavrsen(id);
+    if (!mounted || uspjeh) return;
+    _poruka(_vm.poruka);
+  }
+
+  Future<void> _obrisi(int id) async {
+    final uspjeh = await _vm.obrisi(id);
+    if (!mounted) return;
+    _poruka(uspjeh ? 'Obrisano' : _vm.poruka);
+  }
+
+  void _otvoriStatistiku() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => StatistikaEkran(vm: _vm)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Zadatci')),
-      body: FutureBuilder<List<Zadatak>>(
-        future: _buduci,
-        builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snap.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Došlo je do pogreške pri dohvaćanju podataka. Molimo pokušajte ponovno.',
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: _osvjezi,
-                    child: const Text('Pokušaj ponovno'),
-                  ),
-                ],
-              ),
-            );
-          }
-          final zadaci = snap.data!;
-          if (zadaci.isEmpty) {
-            return const Center(child: Text('Nema zadataka'));
-          }
-          final zavrseniBroj = zadaci.where((z) => z.zavrsen).length;
-
-          // 3. ZADATAK: Omotano u RefreshIndicator + 2. ZADATAK: Tekst o završenim zadacima ispod
-          return Column(
-            children: [
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: _osvjezi,
-                  child: ListView.builder(
-                    itemCount: zadaci.length,
-                    itemBuilder: (context, i) {
-                      final z = zadaci[i];
-                      return ListTile(
-                        leading: Icon(
-                          z.zavrsen
-                              ? Icons.check_circle
-                              : Icons.radio_button_unchecked,
-                        ),
-                        title: Text(
-                          z.naslov,
-                          style: TextStyle(
-                            decoration: z.zavrsen
-                                ? TextDecoration.lineThrough
-                                : null,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+      appBar: AppBar(
+        title: const Text('Zadatci'),
+        actions: [
+          IconButton(
+            onPressed: _otvoriStatistiku,
+            tooltip: 'Statistika',
+            icon: const Icon(Icons.bar_chart),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _dodaj,
+        tooltip: 'Novi zadatak',
+        child: const Icon(Icons.add),
+      ),
+      body: ListenableBuilder(
+        listenable: _vm,
+        builder: (context, _) {
+          switch (_vm.stanje) {
+            case Stanje.ucitavanje:
+              return const Center(child: CircularProgressIndicator());
+            case Stanje.greska:
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Colors.red,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(_vm.poruka),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: _vm.ucitaj,
+                      child: const Text('Pokušaj ponovno'),
+                    ),
+                  ],
                 ),
-              ),
-              // Prikaz broja završenih zadataka na dnu zaslona
-              Container(
-                padding: const EdgeInsets.all(16.0),
-                alignment: Alignment.center,
-                color: Colors.grey.shade100,
-                child: Text(
-                  'Završeno: $zavrseniBroj od ${zadaci.length}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ],
-          );
+              );
+            case Stanje.uspjeh:
+              if (_vm.zadatci.isEmpty) {
+                return const Center(child: Text('Nema zadataka'));
+              }
+              return ListView.builder(
+                itemCount: _vm.zadatci.length,
+                itemBuilder: (context, i) {
+                  final z = _vm.zadatci[i];
+                  return ListTile(
+                    leading: Checkbox(
+                      value: z.zavrsen,
+                      onChanged: (_) => _promijeni(z.id),
+                    ),
+                    title: Text(
+                      z.naslov,
+                      style: TextStyle(
+                        decoration: z.zavrsen
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                    ),
+                    trailing: IconButton(
+                      onPressed: () => _obrisi(z.id),
+                      tooltip: 'Obriši',
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  );
+                },
+              );
+          }
         },
       ),
     );
